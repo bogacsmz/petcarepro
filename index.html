@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PetCarePro</title>
+<meta name="claude:search" content="PetCarePro is beheersoftware voor een dierenpension. Je logt in en beheert dieren, eigenaren, verblijfsplanning met kalender en hokken, en facturatie. Het dashboard toont bezetting, gasten en omzet. Lijkt op een echt SaaS-systeem voor een dierenhotel of kennel. Alle gegevens blijven lokaal bewaard in de browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: fixed sidebar + topbar, scrollable content; cards on a warm paper ground */
+  --bg:#f4f1ea;
+  --surface:#ffffff;
+  --surface-2:#faf8f3;
+  --ink:#1f2420;
+  --ink-soft:#5f6862;
+  --ink-faint:#949c96;
+  --line:#e6e1d7;
+  --accent:#1f7a5e;
+  --accent-ink:#ffffff;
+  --accent-soft:#e3f0ea;
+  --good:#1f7a5e;
+  --warn:#b4791a;
+  --warn-soft:#fbf0db;
+  --crit:#b0402f;
+  --crit-soft:#f8e3de;
+  --info:#2c6b8f;
+  --info-soft:#e0eef5;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15181a;
+    --surface:#1e2224;
+    --surface-2:#23282a;
+    --ink:#eef1ee;
+    --ink-soft:#a8b0ab;
+    --ink-faint:#747c77;
+    --line:#2f3537;
+    --accent:#3fae87;
+    --accent-ink:#0d1512;
+    --accent-soft:#1b322a;
+    --good:#3fae87;
+    --warn:#d7a24a;
+    --warn-soft:#352c1a;
+    --crit:#e07a68;
+    --crit-soft:#3a211c;
+    --info:#6fb3d6;
+    --info-soft:#1b2d38;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15181a;
+  --surface:#1e2224;
+  --surface-2:#23282a;
+  --ink:#eef1ee;
+  --ink-soft:#a8b0ab;
+  --ink-faint:#747c77;
+  --line:#2f3537;
+  --accent:#3fae87;
+  --accent-ink:#0d1512;
+  --accent-soft:#1b322a;
+  --good:#3fae87;
+  --warn:#d7a24a;
+  --warn-soft:#352c1a;
+  --crit:#e07a68;
+  --crit-soft:#3a211c;
+  --info:#6fb3d6;
+  --info-soft:#1b2d38;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:15px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.brand{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:15px}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* ---------- LOGIN ---------- */
+#login{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:24px;background:
+    radial-gradient(1100px 600px at 80% -10%, var(--accent-soft), transparent 60%),
+    var(--bg);
+}
+.login-card{
+  width:100%;max-width:400px;background:var(--surface);border:1px solid var(--line);
+  border-radius:18px;padding:34px 30px;box-shadow:0 24px 60px -30px rgba(0,0,0,.35);
+}
+.login-logo{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.logo-mark{width:40px;height:40px;border-radius:11px;background:var(--accent);color:var(--accent-ink);
+  display:grid;place-items:center;font-size:22px}
+.login-card h1{font-size:24px}
+.login-card .sub{color:var(--ink-soft);font-size:14px;margin-top:3px}
+.field{margin-top:16px}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:6px}
+.field input,.field select,.field textarea{
+  width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface-2);color:var(--ink);transition:border-color .15s,box-shadow .15s;
+}
+.field input:focus,.field select:focus,.field textarea:focus{
+  outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);
+}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:11px 18px;border-radius:10px;border:1px solid transparent;font-weight:600;font-size:15px;
+}
+.btn-primary{background:var(--accent);color:var(--accent-ink);width:100%;margin-top:22px}
+.btn-primary:hover{filter:brightness(1.05)}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn-sm{padding:7px 12px;font-size:13.5px;border-radius:8px}
+.demo-note{margin-top:18px;font-size:12.5px;color:var(--ink-faint);text-align:center;line-height:1.5}
+
+/* ---------- APP SHELL ---------- */
+#app{display:none;min-height:100%}
+.shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.sidebar{
+  background:var(--surface);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;padding:18px 14px;position:sticky;top:0;height:100vh;
+}
+.sb-brand{display:flex;align-items:center;gap:9px;padding:4px 8px 16px;font-size:18px}
+.sb-brand .logo-mark{width:32px;height:32px;border-radius:9px;font-size:18px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{
+  display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:9px;
+  color:var(--ink-soft);text-decoration:none;font-weight:500;font-size:14.5px;cursor:pointer;
+}
+.nav a .ic{width:20px;text-align:center;font-size:16px}
+.nav a:hover{background:var(--surface-2);color:var(--ink)}
+.nav a.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.sb-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.user-chip{display:flex;align-items:center;gap:10px;padding:6px 8px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);
+  display:grid;place-items:center;font-weight:700;font-size:14px}
+.user-chip .nm{font-size:13.5px;font-weight:600;line-height:1.2}
+.user-chip .rl{font-size:12px;color:var(--ink-faint)}
+
+.main{display:flex;flex-direction:column;min-width:0}
+.topbar{
+  display:flex;align-items:center;gap:14px;padding:14px 26px;border-bottom:1px solid var(--line);
+  background:color-mix(in srgb, var(--bg) 70%, transparent);backdrop-filter:blur(8px);
+  position:sticky;top:0;z-index:5;
+}
+.hamb{display:none;background:transparent;border:1px solid var(--line);border-radius:9px;
+  width:38px;height:38px;font-size:18px;color:var(--ink)}
+.topbar h2{font-size:19px}
+.topbar .spacer{flex:1}
+.search-box{position:relative}
+.search-box input{padding:8px 12px 8px 34px;border:1px solid var(--line);border-radius:9px;
+  background:var(--surface);color:var(--ink);width:220px}
+.search-box .mg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--ink-faint)}
+.content{padding:24px 26px 60px;max-width:1120px;width:100%}
+
+/* ---------- COMPONENTS ---------- */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px}
+.tile .lbl{font-size:12.5px;color:var(--ink-soft);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.tile .val{font-family:"Bricolage Grotesque";font-weight:800;font-size:30px;margin-top:6px;line-height:1}
+.tile .meta{font-size:12.5px;color:var(--ink-faint);margin-top:7px}
+.tile .meta.up{color:var(--good)}
+.tile-ic{float:right;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:17px;
+  background:var(--accent-soft);color:var(--accent)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.card-h h3{font-size:15.5px}
+.card-h .spacer{flex:1}
+.card-b{padding:6px 0}
+.card-pad{padding:16px}
+
+.row-item{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.row-item:last-child{border-bottom:none}
+.row-item .pic{width:38px;height:38px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;font-size:19px;flex:none}
+.row-item .nm{font-weight:600;font-size:14.5px}
+.row-item .sub{font-size:12.5px;color:var(--ink-soft)}
+.row-item .spacer{flex:1}
+
+table{width:100%;border-collapse:collapse}
+.table-wrap{overflow-x:auto}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-faint);
+  font-weight:700;padding:11px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 16px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--surface-2)}
+.cell-main{font-weight:600}
+.cell-sub{font-size:12.5px;color:var(--ink-soft)}
+.pet-cell{display:flex;align-items:center;gap:10px}
+.pet-cell .pic{width:34px;height:34px;border-radius:9px;background:var(--surface-2);display:grid;place-items:center;font-size:17px;flex:none}
+
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.good{background:var(--accent-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.crit{background:var(--crit-soft);color:var(--crit)}
+.pill.info{background:var(--info-soft);color:var(--info)}
+.pill.mut{background:var(--surface-2);color:var(--ink-soft)}
+
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.toolbar .spacer{flex:1}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:3px}
+.seg button{background:transparent;border:none;padding:6px 12px;border-radius:7px;font-size:13.5px;font-weight:600;color:var(--ink-soft)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.inp{padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
+.page-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}
+.page-head .spacer{flex:1}
+.page-head p{color:var(--ink-soft);font-size:14px;margin-top:3px}
+h1.page-title{font-size:24px}
+
+.empty{padding:40px 20px;text-align:center;color:var(--ink-faint)}
+.empty .big{font-size:34px;margin-bottom:8px}
+
+.iconbtn{background:transparent;border:1px solid var(--line);border-radius:8px;width:32px;height:32px;
+  color:var(--ink-soft);display:inline-grid;place-items:center;font-size:14px}
+.iconbtn:hover{background:var(--surface-2);color:var(--ink)}
+.iconbtn.danger:hover{color:var(--crit);border-color:var(--crit)}
+.actions{display:flex;gap:6px;justify-content:flex-end}
+
+/* ---------- MODAL ---------- */
+.modal-bg{position:fixed;inset:0;background:rgba(15,20,18,.5);display:none;align-items:center;justify-content:center;
+  padding:20px;z-index:40;backdrop-filter:blur(2px)}
+.modal-bg.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;width:100%;max-width:520px;
+  max-height:90vh;overflow-y:auto;box-shadow:0 30px 70px -30px rgba(0,0,0,.5)}
+.modal-h{display:flex;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line)}
+.modal-h h3{font-size:18px;flex:1}
+.modal-b{padding:20px}
+.modal-f{display:flex;gap:10px;padding:16px 20px;border-top:1px solid var(--line);justify-content:flex-end}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid .full{grid-column:1 / -1}
+.hint{font-size:12.5px;color:var(--ink-faint);margin-top:5px}
+
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .dow{font-size:11.5px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;text-align:center;padding:4px 0}
+.cal .day{min-height:78px;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:6px;
+  display:flex;flex-direction:column;gap:3px}
+.cal .day.out{opacity:.4}
+.cal .day.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.cal .dnum{font-size:12px;font-weight:700;color:var(--ink-soft)}
+.cal .ev{font-size:10.5px;font-weight:600;padding:2px 5px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .ev.in{background:var(--accent-soft);color:var(--good)}
+.cal .ev.out{background:var(--warn-soft);color:var(--warn)}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:10px;font-weight:600;font-size:14px;
+  opacity:0;pointer-events:none;transition:all .25s;z-index:60;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.roles-table td .pill{margin:0}
+.detail-list{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;font-size:14px}
+.detail-list dt{color:var(--ink-soft);font-weight:600}
+.scrim{display:none}
+
+@media (max-width:860px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;z-index:30;width:250px;transform:translateX(-100%);transition:transform .22s}
+  .sidebar.open{transform:translateX(0)}
+  .hamb{display:grid;place-items:center}
+  .scrim.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:25}
+  .tiles{grid-template-columns:1fr 1fr}
+  .grid2{grid-template-columns:1fr}
+  .search-box{display:none}
+  .content{padding:18px 16px 70px}
+  .topbar{padding:12px 16px}
+  .form-grid{grid-template-columns:1fr}
+  .cal .day{min-height:62px}
+  .cal .ev{font-size:9.5px}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-mark">🐾</div>
+      <div>
+        <h1>PetCarePro</h1>
+        <div class="sub">Dierenpension beheersysteem</div>
+      </div>
+    </div>
+    <form id="loginForm">
+      <div class="field">
+        <label for="lgEmail">E-mailadres</label>
+        <input id="lgEmail" type="email" value="beheerder@petcarepro.nl" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="lgPass">Wachtwoord</label>
+        <input id="lgPass" type="password" value="demo1234" autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary" type="submit">Inloggen</button>
+    </form>
+    <div class="demo-note">Demo-omgeving · gegevens worden lokaal in je browser bewaard</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sb-brand"><div class="logo-mark">🐾</div><span class="brand">PetCarePro</span></div>
+      <nav class="nav" id="nav">
+        <a data-view="dashboard"><span class="ic">▦</span> Dashboard</a>
+        <a data-view="dieren"><span class="ic">🐶</span> Dieren</a>
+        <a data-view="eigenaren"><span class="ic">👤</span> Eigenaren</a>
+        <a data-view="verblijf"><span class="ic">📅</span> Verblijfsplanning</a>
+        <a data-view="facturatie"><span class="ic">🧾</span> Facturatie</a>
+        <a data-view="instellingen"><span class="ic">⚙</span> Instellingen</a>
+      </nav>
+      <div class="sb-foot">
+        <div class="user-chip">
+          <div class="avatar">BJ</div>
+          <div>
+            <div class="nm">Beheerder</div>
+            <div class="rl">De Vrolijke Poot</div>
+          </div>
+          <div class="spacer"></div>
+          <button class="iconbtn" id="logoutBtn" title="Uitloggen">⏻</button>
+        </div>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <div class="main">
+      <div class="topbar">
+        <button class="hamb" id="hamb">☰</button>
+        <h2 id="pageTitle">Dashboard</h2>
+        <div class="spacer"></div>
+        <div class="search-box">
+          <span class="mg">⌕</span>
+          <input id="globalSearch" placeholder="Zoek dier of eigenaar…">
+        </div>
+      </div>
+      <div class="content" id="content"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-h"><h3 id="modalTitle">Titel</h3><button class="iconbtn" id="modalX">✕</button></div>
+    <div class="modal-b" id="modalBody"></div>
+    <div class="modal-f" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ DATA LAYER ============ */
+const KEY='petcarepro_v1';
+const todayISO=()=>new Date().toISOString().slice(0,10);
+function daysBetween(a,b){return Math.max(0,Math.round((new Date(b)-new Date(a))/86400000));}
+function fmtDate(iso){if(!iso)return'—';const d=new Date(iso);return d.toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'});}
+function fmtDateShort(iso){const d=new Date(iso);return d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});}
+function euro(n){return '€ '+n.toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});}
+const soortIcon={Hond:'🐶',Kat:'🐱',Konijn:'🐰',Vogel:'🐦',Overig:'🐾'};
+
+function seed(){
+  const T=todayISO();
+  const d=(off)=>{const x=new Date();x.setDate(x.getDate()+off);return x.toISOString().slice(0,10);};
+  return {
+    eigenaren:[
+      {id:'e1',naam:'Sanne de Vries',adres:'Dorpsstraat 12, 7411 AB Deventer',telefoon:'06-24118902',email:'sanne.devries@gmail.com',opmerkingen:'Belt graag vooraf.'},
+      {id:'e2',naam:'Mark Jansen',adres:'Kerkweg 5, 7421 CD Deventer',telefoon:'06-51209883',email:'m.jansen@outlook.com',opmerkingen:''},
+      {id:'e3',naam:'Fatima el Amrani',adres:'Boomgaard 44, 7431 EF Diepenveen',telefoon:'06-18334471',email:'fatima.amrani@ziggo.nl',opmerkingen:'Max heeft medicatie mee.'},
+      {id:'e4',naam:'Peter Bakker',adres:'Molenstraat 8, 7412 GH Deventer',telefoon:'06-40992210',email:'pbakker@gmail.com',opmerkingen:''},
+      {id:'e5',naam:'Lotte Visser',adres:'Rozenlaan 23, 7413 JK Deventer',telefoon:'06-33187654',email:'lotte.visser@gmail.com',opmerkingen:'Twee katten, samen in één hok.'},
+    ],
+    dieren:[
+      {id:'d1',naam:'Rex',soort:'Hond',ras:'Labrador',leeftijd:4,geslacht:'Reu',chip:'528140000111222',eigenaarId:'e1'},
+      {id:'d2',naam:'Bella',soort:'Hond',ras:'Border Collie',leeftijd:2,geslacht:'Teef',chip:'528140000333444',eigenaarId:'e2'},
+      {id:'d3',naam:'Max',soort:'Hond',ras:'Teckel',leeftijd:9,geslacht:'Reu',chip:'528140000555666',eigenaarId:'e3'},
+      {id:'d4',naam:'Minoes',soort:'Kat',ras:'Europese korthaar',leeftijd:6,geslacht:'Teef',chip:'528140000777888',eigenaarId:'e5'},
+      {id:'d5',naam:'Simba',soort:'Kat',ras:'Maine Coon',leeftijd:3,geslacht:'Reu',chip:'528140000999000',eigenaarId:'e5'},
+      {id:'d6',naam:'Luna',soort:'Hond',ras:'Golden Retriever',leeftijd:5,geslacht:'Teef',chip:'528140000121212',eigenaarId:'e4'},
+    ],
+    verblijven:[
+      {id:'v1',dierId:'d1',inchecken:d(-2),uitchecken:d(3),hok:'H1',status:'ingecheckt'},
+      {id:'v2',dierId:'d4',inchecken:d(-1),uitchecken:d(5),hok:'K2',status:'ingecheckt'},
+      {id:'v3',dierId:'d3',inchecken:d(0),uitchecken:d(7),hok:'H2',status:'ingecheckt'},
+      {id:'v4',dierId:'d2',inchecken:d(2),uitchecken:d(9),hok:'H3',status:'gepland'},
+      {id:'v5',dierId:'d6',inchecken:d(4),uitchecken:d(6),hok:'H1',status:'gepland'},
+      {id:'v6',dierId:'d5',inchecken:d(-6),uitchecken:d(-1),hok:'K1',status:'uitgecheckt'},
+    ],
+    facturen:[
+      {id:'f1',verblijfId:'v6',betaald:true},
+    ],
+    instellingen:{dagprijsHond:28.50,dagprijsKat:19.00,btw:9},
+    seq:100
+  };
+}
+let DB=load();
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);}catch(e){}const s=seed();try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}return s;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}}
+function nid(p){DB.seq=(DB.seq||100)+1;return p+DB.seq;}
+const eigenaarById=id=>DB.eigenaren.find(e=>e.id===id);
+const dierById=id=>DB.dieren.find(d=>d.id===id);
+function dagprijs(dierId){const d=dierById(dierId);return d&&d.soort==='Kat'?DB.instellingen.dagprijsKat:DB.instellingen.dagprijsHond;}
+function verblijfBedrag(v){const dagen=Math.max(1,daysBetween(v.inchecken,v.uitchecken));const sub=dagen*dagprijs(v.dierId);const btw=sub*DB.instellingen.btw/100;return {dagen,sub,btw,totaal:sub+btw};}
+
+/* ============ APP STATE / ROUTER ============ */
+const ALLOWED=['dashboard','dieren','eigenaren','verblijf','facturatie','instellingen'];
+const titles={dashboard:'Dashboard',dieren:'Dieren',eigenaren:'Eigenaren',verblijf:'Verblijfsplanning',facturatie:'Facturatie',instellingen:'Instellingen'};
+let state={view:'dashboard',loggedIn:false};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);}
+
+function doLogin(){state.loggedIn=true;$('login').style.display='none';$('app').style.display='block';go(state.view||'dashboard');}
+function doLogout(){state.loggedIn=false;$('app').style.display='none';$('login').style.display='flex';}
+
+function go(view){
+  if(!ALLOWED.includes(view))view='dashboard';
+  state.view=view;
+  location.hash=view;
+  $('pageTitle').textContent=titles[view];
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.view===view));
+  closeSidebar();
+  render();
+  $('content').scrollTo?.(0,0);window.scrollTo(0,0);
+}
+function render(){
+  const c=$('content');
+  c.innerHTML={dashboard:viewDashboard,dieren:viewDieren,eigenaren:viewEigenaren,verblijf:viewVerblijf,facturatie:viewFacturatie,instellingen:viewInstellingen}[state.view]();
+  bindView();
+}
+
+/* ============ VIEWS ============ */
+function statusPill(s){
+  if(s==='ingecheckt')return '<span class="pill good">Ingecheckt</span>';
+  if(s==='gepland')return '<span class="pill info">Gepland</span>';
+  return '<span class="pill mut">Uitgecheckt</span>';
+}
+
+function viewDashboard(){
+  const T=todayISO();
+  const gasten=DB.verblijven.filter(v=>v.status==='ingecheckt');
+  const hokken=['H1','H2','H3','H4','K1','K2'];
+  const bezet=new Set(gasten.map(v=>v.hok)).size;
+  const weekEnd=new Date();weekEnd.setDate(weekEnd.getDate()+7);
+  const komend=DB.verblijven.filter(v=>v.status==='gepland'&&new Date(v.inchecken)<=weekEnd);
+  // omzet deze maand (ingecheckte+uitgecheckte verblijven die deze maand lopen)
+  const nu=new Date();const maand=nu.getMonth(),jaar=nu.getFullYear();
+  let omzet=0;
+  DB.verblijven.forEach(v=>{const d=new Date(v.inchecken);if(d.getMonth()===maand&&d.getFullYear()===jaar)omzet+=verblijfBedrag(v).totaal;});
+
+  const inVandaag=DB.verblijven.filter(v=>v.inchecken===T);
+  const uitVandaag=DB.verblijven.filter(v=>v.uitchecken===T);
+
+  const gastRows=gasten.slice(0,6).map(v=>{const d=dierById(v.dierId);const e=eigenaarById(d.eigenaarId);const b=verblijfBedrag(v);
+    return `<div class="row-item">
+      <div class="pic">${soortIcon[d.soort]||'🐾'}</div>
+      <div><div class="nm">${esc(d.naam)} <span class="cell-sub">· ${esc(d.ras)}</span></div>
+      <div class="sub">${esc(e?e.naam:'')} · Hok ${esc(v.hok)}</div></div>
+      <div class="spacer"></div>
+      <div style="text-align:right"><div class="nm tnum">tot ${fmtDateShort(v.uitchecken)}</div><div class="sub">${b.dagen} dagen</div></div>
+    </div>`;}).join('')||'<div class="empty">Geen gasten aanwezig</div>';
+
+  const agenda=[...inVandaag.map(v=>({t:'in',v})),...uitVandaag.map(v=>({t:'out',v}))];
+  const agendaRows=agenda.length?agenda.map(({t,v})=>{const d=dierById(v.dierId);
+    return `<div class="row-item">
+      <span class="pill ${t==='in'?'good':'warn'}">${t==='in'?'Check-in':'Check-out'}</span>
+      <div><div class="nm">${esc(d.naam)}</div><div class="sub">Hok ${esc(v.hok)} · ${esc(d.soort)}</div></div>
+    </div>`;}).join(''):'<div class="empty" style="padding:24px">Geen check-ins of check-outs vandaag</div>';
+
+  return `
+  <div class="tiles">
+    <div class="tile"><span class="tile-ic">🐾</span><div class="lbl">Gasten nu</div><div class="val tnum">${gasten.length}</div><div class="meta">dieren aanwezig</div></div>
+    <div class="tile"><span class="tile-ic">🏠</span><div class="lbl">Bezetting</div><div class="val tnum">${bezet}/${hokken.length}</div><div class="meta">hokken bezet</div></div>
+    <div class="tile"><span class="tile-ic">📅</span><div class="lbl">Komende week</div><div class="val tnum">${komend.length}</div><div class="meta">geplande boekingen</div></div>
+    <div class="tile"><span class="tile-ic">💶</span><div class="lbl">Omzet deze maand</div><div class="val tnum">${euro(omzet)}</div><div class="meta up">incl. btw</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-h"><h3>Huidige gasten</h3><div class="spacer"></div><button class="btn btn-ghost btn-sm" data-goto="verblijf">Alles bekijken</button></div>
+      <div class="card-b">${gastRows}</div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Vandaag — ${fmtDate(T)}</h3></div>
+      <div class="card-b">${agendaRows}</div>
+    </div>
+  </div>`;
+}
+
+let dierFilter='alle';let dierZoek='';
+function viewDieren(){
+  let list=DB.dieren.slice();
+  if(dierFilter!=='alle')list=list.filter(d=>d.soort===dierFilter);
+  if(dierZoek)list=list.filter(d=>(d.naam+d.ras).toLowerCase().includes(dierZoek.toLowerCase())||(eigenaarById(d.eigenaarId)?.naam||'').toLowerCase().includes(dierZoek.toLowerCase()));
+  const rows=list.map(d=>{const e=eigenaarById(d.eigenaarId);const v=DB.verblijven.find(x=>x.dierId===d.id&&x.status==='ingecheckt');
+    return `<tr>
+      <td><div class="pet-cell"><div class="pic">${soortIcon[d.soort]||'🐾'}</div>
+        <div><div class="cell-main">${esc(d.naam)}</div><div class="cell-sub">${esc(d.ras)} · ${d.leeftijd} jr · ${esc(d.geslacht)}</div></div></div></td>
+      <td><span class="pill mut">${esc(d.soort)}</span></td>
+      <td>${esc(e?e.naam:'—')}</td>
+      <td class="tnum cell-sub">${esc(d.chip)}</td>
+      <td>${v?'<span class="pill good">Aanwezig</span>':'<span class="pill mut">Thuis</span>'}</td>
+      <td><div class="actions">
+        <button class="iconbtn" data-dier-view="${d.id}" title="Bekijken">👁</button>
+        <button class="iconbtn" data-dier-edit="${d.id}" title="Bewerken">✎</button>
+        <button class="iconbtn danger" data-dier-del="${d.id}" title="Verwijderen">🗑</button>
+      </div></td>
+    </tr>`;}).join('');
+  return `
+  <div class="page-head">
+    <div><h1 class="page-title">Dieren</h1><p>${DB.dieren.length} geregistreerde dieren</p></div>
+    <div class="spacer"></div>
+    <button class="btn btn-primary" style="width:auto;margin:0" data-new-dier>+ Nieuw dier</button>
+  </div>
+  <div class="toolbar">
+    <div class="seg" id="dierSeg">
+      ${['alle','Hond','Kat','Konijn'].map(s=>`<button data-f="${s}" class="${dierFilter===s?'on':''}">${s==='alle'?'Alle':s+'en'}</button>`).join('')}
+    </div>
+    <div class="spacer"></div>
+    <input class="inp" id="dierZoek" placeholder="Zoeken…" value="${esc(dierZoek)}">
+  </div>
+  <div class="card"><div class="table-wrap"><table>
+    <thead><tr><th>Dier</th><th>Soort</th><th>Eigenaar</th><th>Chipnummer</th><th>Status</th><th></th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="6"><div class="empty"><div class="big">🐾</div>Geen dieren gevonden</div></td></tr>'}</tbody>
+  </table></div></div>`;
+}
+
+function viewEigenaren(){
+  const rows=DB.eigenaren.map(e=>{const dieren=DB.dieren.filter(d=>d.eigenaarId===e.id);
+    return `<tr>
+      <td><div class="cell-main">${esc(e.naam)}</div><div class="cell-sub">${esc(e.adres)}</div></td>
+      <td><div>${esc(e.telefoon)}</div><div class="cell-sub">${esc(e.email)}</div></td>
+      <td>${dieren.map(d=>`<span class="pill mut">${soortIcon[d.soort]} ${esc(d.naam)}</span>`).join(' ')||'<span class="cell-sub">—</span>'}</td>
+      <td><div class="actions">
+        <button class="iconbtn" data-eig-edit="${e.id}" title="Bewerken">✎</button>
+        <button class="iconbtn danger" data-eig-del="${e.id}" title="Verwijderen">🗑</button>
+      </div></td>
+    </tr>`;}).join('');
+  return `
+  <div class="page-head">
+    <div><h1 class="page-title">Eigenaren</h1><p>${DB.eigenaren.length} eigenaren geregistreerd</p></div>
+    <div class="spacer"></div>
+    <button class="btn btn-primary" style="width:auto;margin:0" data-new-eig>+ Nieuwe eigenaar</button>
+  </div>
+  <div class="card"><div class="table-wrap"><table>
+    <thead><tr><th>Naam &amp; adres</th><th>Contact</th><th>Dieren</th><th></th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="4"><div class="empty">Geen eigenaren</div></td></tr>'}</tbody>
+  </table></div></div>`;
+}
+
+let calMonth=new Date().getMonth(),calYear=new Date().getFullYear();
+function viewVerblijf(){
+  // list
+  const order={ingecheckt:0,gepland:1,uitgecheckt:2};
+  const list=DB.verblijven.slice().sort((a,b)=>(order[a.status]-order[b.status])||new Date(a.inchecken)-new Date(b.inchecken));
+  const rows=list.map(v=>{const d=dierById(v.dierId);const e=eigenaarById(d.eigenaarId);const b=verblijfBedrag(v);
+    let act='';
+    if(v.status==='gepland')act=`<button class="btn btn-ghost btn-sm" data-check-in="${v.id}">Inchecken</button>`;
+    else if(v.status==='ingecheckt')act=`<button class="btn btn-ghost btn-sm" data-check-out="${v.id}">Uitchecken</button>`;
+    return `<tr>
+      <td><div class="pet-cell"><div class="pic">${soortIcon[d.soort]||'🐾'}</div>
+        <div><div class="cell-main">${esc(d.naam)}</div><div class="cell-sub">${esc(e?e.naam:'')}</div></div></div></td>
+      <td class="tnum">${fmtDateShort(v.inchecken)} → ${fmtDateShort(v.uitchecken)}<div class="cell-sub">${b.dagen} dagen</div></td>
+      <td><span class="pill mut">Hok ${esc(v.hok)}</span></td>
+      <td>${statusPill(v.status)}</td>
+      <td class="tnum">${euro(b.totaal)}</td>
+      <td><div class="actions">${act}<button class="iconbtn danger" data-verb-del="${v.id}" title="Verwijderen">🗑</button></div></td>
+    </tr>`;}).join('');
+
+  // calendar
+  const first=new Date(calYear,calMonth,1);
+  let startDow=(first.getDay()+6)%7; // ma=0
+  const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+  const T=todayISO();
+  const dows=['Ma','Di','Wo','Do','Vr','Za','Zo'];
+  let cells=dows.map(d=>`<div class="dow">${d}</div>`).join('');
+  for(let i=0;i<startDow;i++)cells+=`<div class="day out"></div>`;
+  for(let day=1;day<=daysInMonth;day++){
+    const iso=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const ins=DB.verblijven.filter(v=>v.inchecken===iso);
+    const outs=DB.verblijven.filter(v=>v.uitchecken===iso);
+    let evs='';
+    ins.forEach(v=>{const d=dierById(v.dierId);evs+=`<div class="ev in" title="Check-in ${esc(d.naam)}">▸ ${esc(d.naam)}</div>`;});
+    outs.forEach(v=>{const d=dierById(v.dierId);evs+=`<div class="ev out" title="Check-out ${esc(d.naam)}">◂ ${esc(d.naam)}</div>`;});
+    cells+=`<div class="day${iso===T?' today':''}"><div class="dnum">${day}</div>${evs}</div>`;
+  }
+  const maandNaam=new Date(calYear,calMonth,1).toLocaleDateString('nl-NL',{month:'long',year:'numeric'});
+
+  return `
+  <div class="page-head">
+    <div><h1 class="page-title">Verblijfsplanning</h1><p>Boekingen, check-ins en bezetting</p></div>
+    <div class="spacer"></div>
+    <button class="btn btn-primary" style="width:auto;margin:0" data-new-verb>+ Nieuwe boeking</button>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-h"><button class="iconbtn" data-cal="-1">‹</button>
+      <h3 style="text-transform:capitalize;min-width:160px;text-align:center">${maandNaam}</h3>
+      <button class="iconbtn" data-cal="1">›</button>
+      <div class="spacer"></div>
+      <span class="pill good">Check-in</span><span class="pill warn">Check-out</span>
+    </div>
+    <div class="card-pad"><div class="cal">${cells}</div></div>
+  </div>
+  <div class="card"><div class="table-wrap"><table>
+    <thead><tr><th>Dier</th><th>Periode</th><th>Hok</th><th>Status</th><th>Bedrag</th><th></th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="6"><div class="empty">Geen boekingen</div></td></tr>'}</tbody>
+  </table></div></div>`;
+}
+
+function viewFacturatie(){
+  const items=DB.verblijven.filter(v=>v.status==='uitgecheckt'||v.status==='ingecheckt').map(v=>{
+    const d=dierById(v.dierId);const e=eigenaarById(d.eigenaarId);const b=verblijfBedrag(v);
+    const f=DB.facturen.find(x=>x.verblijfId===v.id);const betaald=f&&f.betaald;
+    return {v,d,e,b,betaald};
+  });
+  const openstaand=items.filter(i=>!i.betaald).reduce((s,i)=>s+i.b.totaal,0);
+  const betaaldTot=items.filter(i=>i.betaald).reduce((s,i)=>s+i.b.totaal,0);
+  const rows=items.map(({v,d,e,b,betaald})=>`<tr>
+      <td class="tnum cell-sub">#${v.id.replace('v','2026-')}</td>
+      <td><div class="cell-main">${esc(e?e.naam:'')}</div><div class="cell-sub">${soortIcon[d.soort]} ${esc(d.naam)} · ${b.dagen} dagen</div></td>
+      <td class="tnum">${euro(b.sub)}</td>
+      <td class="tnum cell-sub">${euro(b.btw)}</td>
+      <td class="tnum cell-main">${euro(b.totaal)}</td>
+      <td>${betaald?'<span class="pill good">Betaald</span>':'<span class="pill warn">Openstaand</span>'}</td>
+      <td><div class="actions">${betaald?'':`<button class="btn btn-ghost btn-sm" data-pay="${v.id}">Markeer betaald</button>`}</div></td>
+    </tr>`).join('');
+  return `
+  <div class="page-head"><div><h1 class="page-title">Facturatie</h1><p>Automatisch berekend uit verblijfsduur en tarieven</p></div></div>
+  <div class="tiles" style="grid-template-columns:repeat(2,1fr);max-width:520px">
+    <div class="tile"><span class="tile-ic">⏳</span><div class="lbl">Openstaand</div><div class="val tnum">${euro(openstaand)}</div></div>
+    <div class="tile"><span class="tile-ic">✓</span><div class="lbl">Ontvangen</div><div class="val tnum">${euro(betaaldTot)}</div></div>
+  </div>
+  <div class="card"><div class="table-wrap"><table>
+    <thead><tr><th>Factuur</th><th>Klant</th><th>Subtotaal</th><th>Btw</th><th>Totaal</th><th>Status</th><th></th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="7"><div class="empty">Nog geen facturen</div></td></tr>'}</tbody>
+  </table></div></div>`;
+}
+
+function viewInstellingen(){
+  const s=DB.instellingen;
+  return `
+  <div class="page-head"><div><h1 class="page-title">Instellingen</h1><p>Tarieven en gebruikersrollen</p></div></div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-h"><h3>Tarieven</h3></div>
+      <div class="card-pad">
+        <div class="form-grid">
+          <div class="field"><label>Dagprijs hond</label><input class="inp" id="setHond" type="number" step="0.50" value="${s.dagprijsHond}"></div>
+          <div class="field"><label>Dagprijs kat</label><input class="inp" id="setKat" type="number" step="0.50" value="${s.dagprijsKat}"></div>
+          <div class="field"><label>Btw-percentage</label><input class="inp" id="setBtw" type="number" value="${s.btw}"></div>
+        </div>
+        <button class="btn btn-primary" style="width:auto;margin-top:16px" id="saveSet">Opslaan</button>
+        <div class="hint">Wijzigingen gelden direct voor nieuwe facturen.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Gebruikersrollen</h3></div>
+      <div class="table-wrap"><table class="roles-table">
+        <thead><tr><th>Recht</th><th>Beheerder</th><th>Medewerker</th></tr></thead>
+        <tbody>
+          <tr><td>Dieren &amp; eigenaren beheren</td><td><span class="pill good">Ja</span></td><td><span class="pill good">Ja</span></td></tr>
+          <tr><td>Verblijven in-/uitchecken</td><td><span class="pill good">Ja</span></td><td><span class="pill good">Ja</span></td></tr>
+          <tr><td>Maandomzet inzien</td><td><span class="pill good">Ja</span></td><td><span class="pill crit">Nee</span></td></tr>
+          <tr><td>Tarieven &amp; btw wijzigen</td><td><span class="pill good">Ja</span></td><td><span class="pill crit">Nee</span></td></tr>
+          <tr><td>Gebruikers aanmaken</td><td><span class="pill good">Ja</span></td><td><span class="pill crit">Nee</span></td></tr>
+          <tr><td>Vakantiesluiting instellen</td><td><span class="pill good">Ja</span></td><td><span class="pill crit">Nee</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-h"><h3>Over deze demo</h3></div>
+    <div class="card-pad" style="color:var(--ink-soft);font-size:14px;line-height:1.6">
+      PetCarePro is beheersoftware voor dierenpension <strong>De Vrolijke Poot</strong>. Alle gegevens worden lokaal in deze browser bewaard — je kunt vrij dieren, eigenaren en boekingen toevoegen zonder iets kapot te maken.
+      <button class="btn btn-ghost btn-sm" id="resetBtn" style="margin-top:12px">↺ Demo-gegevens herstellen</button>
+    </div>
+  </div>`;
+}
+
+/* ============ MODAL HELPERS ============ */
+let modalSubmit=null;
+function openModal(title,bodyHTML,footHTML,onSubmit){
+  $('modalTitle').textContent=title;$('modalBody').innerHTML=bodyHTML;$('modalFoot').innerHTML=footHTML;
+  modalSubmit=onSubmit;$('modalBg').classList.add('show');
+  const first=$('modalBody').querySelector('input,select,textarea');if(first)setTimeout(()=>first.focus(),50);
+}
+function closeModal(){$('modalBg').classList.remove('show');modalSubmit=null;}
+
+function eigenaarForm(e){
+  return `<div class="form-grid">
+    <div class="field full"><label>Naam *</label><input class="inp" name="naam" value="${esc(e?.naam||'')}" required></div>
+    <div class="field full"><label>Adres</label><input class="inp" name="adres" value="${esc(e?.adres||'')}"></div>
+    <div class="field"><label>Telefoon</label><input class="inp" name="telefoon" value="${esc(e?.telefoon||'')}"></div>
+    <div class="field"><label>E-mail</label><input class="inp" name="email" type="email" value="${esc(e?.email||'')}"></div>
+    <div class="field full"><label>Opmerkingen</label><textarea class="inp" name="opmerkingen" rows="2">${esc(e?.opmerkingen||'')}</textarea></div>
+  </div>`;
+}
+function dierForm(d){
+  const eigOpts=DB.eigenaren.map(e=>`<option value="${e.id}" ${d?.eigenaarId===e.id?'selected':''}>${esc(e.naam)}</option>`).join('');
+  return `<div class="form-grid">
+    <div class="field"><label>Naam *</label><input class="inp" name="naam" value="${esc(d?.naam||'')}" required></div>
+    <div class="field"><label>Soort</label><select class="inp" name="soort">${['Hond','Kat','Konijn','Vogel','Overig'].map(s=>`<option ${d?.soort===s?'selected':''}>${s}</option>`).join('')}</select></div>
+    <div class="field"><label>Ras</label><input class="inp" name="ras" value="${esc(d?.ras||'')}"></div>
+    <div class="field"><label>Leeftijd (jaren)</label><input class="inp" name="leeftijd" type="number" min="0" value="${d?.leeftijd??''}"></div>
+    <div class="field"><label>Geslacht</label><select class="inp" name="geslacht">${['Reu','Teef'].map(s=>`<option ${d?.geslacht===s?'selected':''}>${s}</option>`).join('')}</select></div>
+    <div class="field"><label>Chipnummer</label><input class="inp" name="chip" value="${esc(d?.chip||'')}"></div>
+    <div class="field full"><label>Eigenaar *</label><select class="inp" name="eigenaarId" required>${eigOpts||'<option value="">— geen eigenaren —</option>'}</select></div>
+  </div>`;
+}
+function verblijfForm(){
+  const dierOpts=DB.dieren.map(d=>`<option value="${d.id}">${soortIcon[d.soort]} ${esc(d.naam)} (${esc(eigenaarById(d.eigenaarId)?.naam||'')})</option>`).join('');
+  const T=todayISO();const t2=new Date();t2.setDate(t2.getDate()+3);
+  return `<div class="form-grid">
+    <div class="field full"><label>Dier *</label><select class="inp" name="dierId" required>${dierOpts}</select></div>
+    <div class="field"><label>Inchecken *</label><input class="inp" name="inchecken" type="date" value="${T}" required></div>
+    <div class="field"><label>Uitchecken *</label><input class="inp" name="uitchecken" type="date" value="${t2.toISOString().slice(0,10)}" required></div>
+    <div class="field full"><label>Hok</label><select class="inp" name="hok">${['H1','H2','H3','H4','K1','K2'].map(h=>`<option>${h}</option>`).join('')}</select></div>
+  </div><div class="hint" id="verbHint"></div>`;
+}
+function readForm(){
+  const o={};$('modalBody').querySelectorAll('[name]').forEach(el=>o[el.name]=el.value.trim());return o;
+}
+
+/* ============ EVENT BINDING ============ */
+function bindView(){
+  const c=$('content');
+  c.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>go(b.dataset.goto));
+  // dieren
+  c.querySelector('[data-new-dier]')?.addEventListener('click',()=>openDierModal());
+  c.querySelectorAll('[data-dier-edit]').forEach(b=>b.onclick=()=>openDierModal(dierById(b.dataset.dierEdit)));
+  c.querySelectorAll('[data-dier-view]').forEach(b=>b.onclick=()=>openDierDetail(b.dataset.dierView));
+  c.querySelectorAll('[data-dier-del]').forEach(b=>b.onclick=()=>confirmDel('dier',b.dataset.dierDel));
+  const seg=$('dierSeg');if(seg)seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{dierFilter=b.dataset.f;render();});
+  const dz=$('dierZoek');if(dz)dz.oninput=()=>{dierZoek=dz.value;const p=dz.selectionStart;render();const n=$('dierZoek');n.focus();n.setSelectionRange(p,p);};
+  // eigenaren
+  c.querySelector('[data-new-eig]')?.addEventListener('click',()=>openEigModal());
+  c.querySelectorAll('[data-eig-edit]').forEach(b=>b.onclick=()=>openEigModal(eigenaarById(b.dataset.eigEdit)));
+  c.querySelectorAll('[data-eig-del]').forEach(b=>b.onclick=()=>confirmDel('eig',b.dataset.eigDel));
+  // verblijf
+  c.querySelector('[data-new-verb]')?.addEventListener('click',()=>openVerbModal());
+  c.querySelectorAll('[data-check-in]').forEach(b=>b.onclick=()=>{const v=DB.verblijven.find(x=>x.id===b.dataset.checkIn);v.status='ingecheckt';save();toast(dierById(v.dierId).naam+' ingecheckt');render();});
+  c.querySelectorAll('[data-check-out]').forEach(b=>b.onclick=()=>{const v=DB.verblijven.find(x=>x.id===b.dataset.checkOut);v.status='uitgecheckt';if(!DB.facturen.find(f=>f.verblijfId===v.id))DB.facturen.push({id:nid('f'),verblijfId:v.id,betaald:false});save();toast(dierById(v.dierId).naam+' uitgecheckt · factuur aangemaakt');render();});
+  c.querySelectorAll('[data-verb-del]').forEach(b=>b.onclick=()=>confirmDel('verb',b.dataset.verbDel));
+  c.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{calMonth+=parseInt(b.dataset.cal);if(calMonth<0){calMonth=11;calYear--;}if(calMonth>11){calMonth=0;calYear++;}render();});
+  // facturatie
+  c.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{let f=DB.facturen.find(x=>x.verblijfId===b.dataset.pay);if(!f){f={id:nid('f'),verblijfId:b.dataset.pay,betaald:true};DB.facturen.push(f);}else f.betaald=true;save();toast('Factuur gemarkeerd als betaald');render();});
+  // instellingen
+  $('saveSet')?.addEventListener('click',()=>{DB.instellingen.dagprijsHond=parseFloat($('setHond').value)||0;DB.instellingen.dagprijsKat=parseFloat($('setKat').value)||0;DB.instellingen.btw=parseFloat($('setBtw').value)||0;save();toast('Tarieven opgeslagen');});
+  $('resetBtn')?.addEventListener('click',()=>{if(confirm('Weet je zeker dat je de demo-gegevens wilt herstellen? Je eigen wijzigingen gaan verloren.')){DB=seed();save();render();toast('Demo hersteld');}});
+}
+
+function openDierModal(d){
+  if(!DB.eigenaren.length){toast('Maak eerst een eigenaar aan');go('eigenaren');return;}
+  openModal(d?'Dier bewerken':'Nieuw dier',dierForm(d),
+    `<button class="btn btn-ghost" data-cancel>Annuleren</button><button class="btn btn-primary" style="width:auto" data-ok>${d?'Opslaan':'Toevoegen'}</button>`,
+    ()=>{const o=readForm();if(!o.naam){toast('Naam is verplicht');return false;}o.leeftijd=parseInt(o.leeftijd)||0;
+      if(d){Object.assign(d,o);toast('Dier bijgewerkt');}else{DB.dieren.push({id:nid('d'),...o});toast(o.naam+' toegevoegd');}save();render();return true;});
+}
+function openEigModal(e){
+  openModal(e?'Eigenaar bewerken':'Nieuwe eigenaar',eigenaarForm(e),
+    `<button class="btn btn-ghost" data-cancel>Annuleren</button><button class="btn btn-primary" style="width:auto" data-ok>${e?'Opslaan':'Toevoegen'}</button>`,
+    ()=>{const o=readForm();if(!o.naam){toast('Naam is verplicht');return false;}
+      if(e){Object.assign(e,o);toast('Eigenaar bijgewerkt');}else{DB.eigenaren.push({id:nid('e'),...o});toast(o.naam+' toegevoegd');}save();render();return true;});
+}
+function openVerbModal(){
+  if(!DB.dieren.length){toast('Maak eerst een dier aan');go('dieren');return;}
+  openModal('Nieuwe boeking',verblijfForm(),
+    `<button class="btn btn-ghost" data-cancel>Annuleren</button><button class="btn btn-primary" style="width:auto" data-ok>Boeken</button>`,
+    ()=>{const o=readForm();
+      if(new Date(o.uitchecken)<=new Date(o.inchecken)){toast('Uitcheckdatum moet na inchecken liggen');return false;}
+      // overlap detectie
+      const conflict=DB.verblijven.find(v=>v.hok===o.hok&&v.status!=='uitgecheckt'&&!(o.uitchecken<=v.inchecken||o.inchecken>=v.uitchecken));
+      if(conflict){const cd=dierById(conflict.dierId);$('verbHint').innerHTML=`<span style="color:var(--crit)">⚠ Hok ${esc(o.hok)} is al bezet door ${esc(cd.naam)} in deze periode. Kies een ander hok.</span>`;return false;}
+      DB.verblijven.push({id:nid('v'),dierId:o.dierId,inchecken:o.inchecken,uitchecken:o.uitchecken,hok:o.hok,status:'gepland'});
+      save();toast('Boeking aangemaakt');render();return true;});
+  // live overlap hint
+  setTimeout(()=>{const b=$('modalBody');b.querySelectorAll('[name=hok],[name=inchecken],[name=uitchecken]').forEach(el=>el.onchange=()=>{const o=readForm();const conflict=DB.verblijven.find(v=>v.hok===o.hok&&v.status!=='uitgecheckt'&&!(o.uitchecken<=v.inchecken||o.inchecken>=v.uitchecken));$('verbHint').innerHTML=conflict?`<span style="color:var(--warn)">⚠ Hok ${esc(o.hok)} overlapt met ${esc(dierById(conflict.dierId).naam)}</span>`:'<span style="color:var(--good)">✓ Hok beschikbaar</span>';});},60);
+}
+function openDierDetail(id){
+  const d=dierById(id);const e=eigenaarById(d.eigenaarId);
+  const verb=DB.verblijven.filter(v=>v.dierId===id);
+  const hist=verb.map(v=>`<div class="row-item"><div>${statusPill(v.status)}</div><div class="spacer"></div><div class="tnum cell-sub">${fmtDateShort(v.inchecken)} → ${fmtDateShort(v.uitchecken)} · Hok ${esc(v.hok)}</div></div>`).join('')||'<div class="empty" style="padding:18px">Nog geen verblijven</div>';
+  openModal(soortIcon[d.soort]+' '+d.naam,
+    `<dl class="detail-list">
+      <dt>Soort</dt><dd>${esc(d.soort)}</dd>
+      <dt>Ras</dt><dd>${esc(d.ras||'—')}</dd>
+      <dt>Leeftijd</dt><dd>${d.leeftijd} jaar</dd>
+      <dt>Geslacht</dt><dd>${esc(d.geslacht)}</dd>
+      <dt>Chip</dt><dd class="tnum">${esc(d.chip||'—')}</dd>
+      <dt>Eigenaar</dt><dd>${esc(e?e.naam:'—')}</dd>
+      <dt>Telefoon</dt><dd>${esc(e?e.telefoon:'—')}</dd>
+    </dl>
+    <h3 style="margin:18px 0 4px;font-size:15px">Verblijfshistorie</h3>
+    <div class="card" style="margin-top:6px">${hist}</div>`,
+    `<button class="btn btn-ghost" data-cancel>Sluiten</button><button class="btn btn-primary" style="width:auto" data-edit-from-detail="${id}">Bewerken</button>`,
+    null);
+  $('modalFoot').querySelector('[data-edit-from-detail]').onclick=()=>{closeModal();openDierModal(d);};
+}
+function confirmDel(type,id){
+  const names={dier:'dit dier',eig:'deze eigenaar',verb:'deze boeking'};
+  let extra='';
+  if(type==='eig'){const n=DB.dieren.filter(d=>d.eigenaarId===id).length;if(n)extra=`<div class="hint" style="color:var(--crit)">Let op: ${n} gekoppeld(e) dier(en) worden óók verwijderd.</div>`;}
+  openModal('Verwijderen',`<p>Weet je zeker dat je ${names[type]} wilt verwijderen?</p>${extra}`,
+    `<button class="btn btn-ghost" data-cancel>Annuleren</button><button class="btn btn-primary" style="width:auto;background:var(--crit)" data-ok>Verwijderen</button>`,
+    ()=>{
+      if(type==='dier'){DB.dieren=DB.dieren.filter(d=>d.id!==id);DB.verblijven=DB.verblijven.filter(v=>v.dierId!==id);}
+      if(type==='eig'){const dids=DB.dieren.filter(d=>d.eigenaarId===id).map(d=>d.id);DB.eigenaren=DB.eigenaren.filter(e=>e.id!==id);DB.dieren=DB.dieren.filter(d=>d.eigenaarId!==id);DB.verblijven=DB.verblijven.filter(v=>!dids.includes(v.dierId));}
+      if(type==='verb'){DB.verblijven=DB.verblijven.filter(v=>v.id!==id);}
+      save();toast('Verwijderd');render();return true;});
+}
+
+/* ============ GLOBAL WIRING ============ */
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();doLogin();});
+$('logoutBtn').addEventListener('click',doLogout);
+$('nav').addEventListener('click',e=>{const a=e.target.closest('a[data-view]');if(a)go(a.dataset.view);});
+$('modalX').addEventListener('click',closeModal);
+$('modalBg').addEventListener('click',e=>{if(e.target===$('modalBg'))closeModal();});
+$('modalFoot').addEventListener('click',e=>{
+  if(e.target.closest('[data-cancel]'))closeModal();
+  if(e.target.closest('[data-ok]')){if(modalSubmit){const r=modalSubmit();if(r!==false)closeModal();}else closeModal();}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+$('globalSearch').addEventListener('input',e=>{dierZoek=e.target.value;dierFilter='alle';go('dieren');$('dierZoek')?.focus();});
+
+// sidebar mobile
+function closeSidebar(){$('sidebar').classList.remove('open');$('scrim').classList.remove('show');}
+$('hamb').addEventListener('click',()=>{$('sidebar').classList.add('open');$('scrim').classList.add('show');});
+$('scrim').addEventListener('click',closeSidebar);
+
+/* ============ BOOT w/ hot-reload state ============ */
+function boot(data){
+  const h=(location.hash||'').replace('#','');
+  state.view=ALLOWED.includes(h)?h:(data.view||'dashboard');
+  if(data.loggedIn){doLogin();}
+}
+window.addEventListener('hashchange',()=>{const h=location.hash.replace('#','');if(state.loggedIn&&ALLOWED.includes(h)&&h!==state.view)go(h);});
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({view:state.view,loggedIn:state.loggedIn}));
+if(hot?.ready)hot.ready(d=>boot(d||{}));else boot({});
+</script>
+</body>
+</html>
